@@ -49,7 +49,7 @@ router.put('/productos/:id', async (req, res) => {
         }
         res.status(200).send(productoActualizado);
     } catch (error) {
-       res.status(400).send({ Mensaje: 'Error al actualizar productos', error });
+        res.status(400).send({ Mensaje: 'Error al actualizar productos', error });
     }
 });
 
@@ -67,3 +67,31 @@ router.delete('/productos/:id', async (req, res) => {
     }
 });
 module.exports = router;
+
+/*------cambiar estado de productos a inventario --------
+-Cuando ingresan mas productos aumenta cantidad a los ya existentes
+-Cuando se dañan no afecta la cantidad 
+sin embargo si es igual o menor a 3 diferencia entre cantidad de producto
+y cantidad de producto dañado lanzar aviso
+-Cuando es vendido se decrementa la cantidad*/
+
+router.put('/productos/:id/nuevoIngreso', async (req, res) => {
+    try {
+        const producto = await ModelProducto.findById(req.params.id);
+        if (!producto) {
+            return res.status(404).send({ Mensaje: 'Producto no encontrado' });
+        }
+
+        const cantidadIngresada = req.body.cantidad;
+        if (typeof cantidadIngresada !== 'number' || cantidadIngresada <= 0) {
+            return res.status(400).send({ Mensaje: 'Cantidad inválida' });
+        }
+
+        producto.cantidad += cantidadIngresada;
+        await producto.save();
+
+        res.status(200).send({ Mensaje: 'Cantidad actualizada correctamente', producto });
+    } catch (error) {
+        res.status(400).send({ Mensaje: 'Error al ingresar productos', error });
+    }
+});
